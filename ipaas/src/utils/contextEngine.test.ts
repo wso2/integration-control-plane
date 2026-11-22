@@ -365,6 +365,13 @@ describe('source validation', () => {
     // The cap is a number, and left out when empty.
     expect(toIntegrationRequest(withValues('sap-successfactors', { ...connection, authType: 'basic', password: 'p', maxPeople: '100' }), 'sap_successfactors').settings.maxPeople).toBe(100);
     expect(toIntegrationRequest(scoped, 'sap_successfactors').settings).not.toHaveProperty('maxPeople');
+
+    // The poll interval is typed in seconds, and only seconds with a cron schedule are accepted.
+    const basic = { ...connection, authType: 'basic', password: 'p' };
+    expect(toIntegrationRequest(withValues('sap-successfactors', { ...basic, pollInterval: '120' }), 'sap_successfactors').settings.pollInterval).toBe(120);
+    for (const bad of ['450', '5000', 'soon', '0']) {
+      expect(invalidSourceFields(withValues('sap-successfactors', { ...basic, pollInterval: bad })).map((f) => f.key)).toEqual(['pollInterval']);
+    }
   });
 
   it('shows and requires only the fields of the chosen Google auth flow', () => {
