@@ -372,6 +372,15 @@ describe('source validation', () => {
     for (const bad of ['450', '5000', 'soon', '0']) {
       expect(invalidSourceFields(withValues('sap-successfactors', { ...basic, pollInterval: bad })).map((f) => f.key)).toEqual(['pollInterval']);
     }
+
+    // The page size and the cap are held to the integration's 1 to 1000; an empty cap is every person.
+    for (const key of ['pageSize', 'maxPeople']) {
+      for (const bad of ['0', '1001']) expect(invalidSourceFields(withValues('sap-successfactors', { ...basic, [key]: bad })).map((f) => f.key)).toEqual([key]);
+      for (const good of ['1', '1000']) expect(isSourceValid(withValues('sap-successfactors', { ...basic, [key]: good }))).toBe(true);
+    }
+    const pageSize = SOURCE_CONNECTORS.find((c) => c.id === 'sap-successfactors')!.fields.find((f) => f.key === 'pageSize')!;
+    expect(sourceFieldError(pageSize, '1001')).toBe('Enter a number from 1 to 1000.');
+    expect(isSourceValid(withValues('sap-successfactors', { ...basic, maxPeople: '' }))).toBe(true);
   });
 
   it('shows and requires only the fields of the chosen Google auth flow', () => {

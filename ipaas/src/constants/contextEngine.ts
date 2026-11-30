@@ -658,13 +658,12 @@ export const SOURCE_CONNECTORS: SourceConnector[] = [
       ...G(
         { label: 'Data to sync', collapsed: true },
         O('fields', 'Fields', 'text', { placeholder: 'displayName, email', helper: 'Comma-separated fields of the person row to publish; personId is always published. Empty for every field.', valueType: 'list' }),
-        O('maxPeople', 'Max People', 'text', { placeholder: '100', helper: 'The most people to sync, up to 1000: the first ones listed, kept in sync. Empty for every person.', valueType: 'integer' }),
+        O('maxPeople', 'Max People', 'text', { placeholder: '100', helper: 'The most people to sync, up to 1000: the first ones listed, kept in sync. Empty for every person.', valueType: 'integer', range: { min: 1, max: 1000 } }),
       ),
       ...G(
         { label: 'Sync options', collapsed: true },
-        // Seconds between runs: the BFF schedules the integration's CronJob from it. Only intervals that divide an hour or a day have a cron schedule.
-        O('pollInterval', 'Poll Interval', 'text', { defaultValue: '900', helper: 'Seconds between syncs. They must divide an hour or a day evenly, such as 300, 900, 3600 or 86400.', valueType: 'integer', cronSeconds: true }),
-        O('pageSize', 'Page Size', 'text', { defaultValue: '100', helper: 'People published per page, from 1 to 1000.', valueType: 'integer' }),
+        AUTOMATION_POLL_INTERVAL,
+        O('pageSize', 'Page Size', 'text', { defaultValue: '100', helper: 'People published per page, from 1 to 1000.', valueType: 'integer', range: { min: 1, max: 1000 } }),
       ),
     ],
     summaryKeys: ['hostname', 'companyId'],
