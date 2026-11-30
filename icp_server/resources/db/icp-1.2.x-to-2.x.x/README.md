@@ -2,7 +2,11 @@
 
 This directory contains SQL scripts for migrating user accounts, credentials, and role assignments from an **ICP v1** JDBC user store (ICP 1.0.0, 1.1.0 and 1.2.x, which all use the same `UM_*` schema as WSO2 Micro Integrator) to **ICP v2** (2.0.0 and 2.1.0).
 
-Scripts are provided for **MySQL / MariaDB** and **Microsoft SQL Server**. The script requires the old and new databases to be on the same server instance, using cross-database references to read from the old schema and write to both new schemas in a single session.
+Scripts are provided for **MySQL / MariaDB**, **Microsoft SQL Server**, **PostgreSQL** and **Oracle**. Each script runs in a single session that reads the old user store and writes to both new databases:
+
+- **MySQL / MariaDB** and **SQL Server** use cross-database references, so the old and new databases must be on the same server instance.
+- **PostgreSQL** cannot query across databases. The script runs in the new main database and reaches the old user store and the credentials tables as schemas, either directly or through `postgres_fdw`.
+- **Oracle** references each location as a schema. A location in another database is reached through a database link and synonyms.
 
 ---
 
@@ -12,7 +16,7 @@ Scripts are provided for **MySQL / MariaDB** and **Microsoft SQL Server**. The s
 
 1. The new ICP v2 main DB and credentials DB must already be initialised using the standard init scripts (`dbscripts/<engine>_init.sql` and `dbscripts/credentials_<engine>_init.sql`). The script only moves data; it does not create or alter tables.
 2. The new ICP v2 server must be stopped while the script runs.
-3. The database user running the script must have `SELECT` privileges on the old database and `INSERT` / `UPDATE` / `DELETE` privileges on the two new databases.
+3. The database user running the script must have `SELECT` privileges on the old database and `SELECT` / `INSERT` / `UPDATE` / `DELETE` privileges on the two new databases.
 
 ---
 
@@ -53,6 +57,117 @@ Scripts are provided for **MySQL / MariaDB** and **Microsoft SQL Server**. The s
    ```
 
    Alternatively, open the file in SSMS and execute it.
+
+---
+
+### PostgreSQL (`v1_to_v2_postgresql.sql`)
+
+The script runs in the **new ICP v2 main database** and refers to the old user store tables and the `user_credentials` table through schemas of that database.
+
+1. Make the old user store and the credentials tables visible in the main database.
+
+   - If they already live in the main database under their own schemas, skip to step 2 and use those schema names.
+   - Otherwise, map them in with `postgres_fdw`. Run the following in the main database as a user allowed to create extensions, adjusting the connection details:
+
+     ```sql
+     CREATE EXTENSION IF NOT EXISTS postgres_fdw;
+
+     -- Old ICP v1 user store
+     CREATE SERVER icp_v1_userdb_srv FOREIGN DATA WRAPPER postgres_fdw
+         OPTIONS (host '<host>', port '5432', dbname '<old_userdb>');
+     CREATE USER MAPPING FOR CURRENT_USER SERVER icp_v1_userdb_srv
+         OPTIONS (user '<user>', password '<password>');
+     CREATE SCHEMA icp_v1_userdb;
+     IMPORT FOREIGN SCHEMA public
+         LIMIT TO (um_user, um_user_attribute, um_role, um_user_role,
+                   um_hybrid_role, um_hybrid_user_role)
+         FROM SERVER icp_v1_userdb_srv INTO icp_v1_userdb;
+
+     -- New ICP v2 credentials database
+     CREATE SERVER icp_v2_creds_srv FOREIGN DATA WRAPPER postgres_fdw
+         OPTIONS (host '<host>', port '5432', dbname '<icp_creds_db>');
+     CREATE USER MAPPING FOR CURRENT_USER SERVER icp_v2_creds_srv
+         OPTIONS (user '<user>', password '<password>');
+     CREATE SCHEMA icp_v2_creds;
+     IMPORT FOREIGN SCHEMA public
+         LIMIT TO (user_credentials)
+         FROM SERVER icp_v2_creds_srv INTO icp_v2_creds;
+     ```
+
+     Replace `public` in `IMPORT FOREIGN SCHEMA` if the tables are in another schema of the remote database.
+
+2. Edit the configuration variables at the top of `v1_to_v2_postgresql.sql`:
+
+   ```text
+   -- Schema holding the old ICP v1 user store tables
+   \set old_schema icp_v1_userdb
+   -- Schema holding the new ICP v2 main tables
+   \set main_schema public
+   -- Schema holding the new ICP v2 credentials tables
+   \set creds_schema icp_v2_creds
+   -- Set to true to force all migrated users to change password on first login
+   \set reset_passwords false
+   ```
+
+   Keep comments on their own lines: `psql` treats everything after the variable name as the value.
+
+3. Run the script:
+
+   ```bash
+   psql -h <host> -U <user> -d <icp_main_db> -f v1_to_v2_postgresql.sql 2>&1 | tee migration.log
+   ```
+
+4. If you used `postgres_fdw`, remove the mapping once you have checked the result:
+
+   ```sql
+   DROP SCHEMA icp_v1_userdb CASCADE;
+   DROP SCHEMA icp_v2_creds CASCADE;
+   DROP SERVER icp_v1_userdb_srv CASCADE;
+   DROP SERVER icp_v2_creds_srv CASCADE;
+   ```
+
+---
+
+### Oracle (`v1_to_v2_oracle.sql`)
+
+The script refers to every table as `<schema>.<table>`.
+
+1. If the old user store or the new credentials tables are in a **different database** from the one you connect to, create a database link and synonyms for them in a local schema, and use that schema name in step 2:
+
+   ```sql
+   CREATE DATABASE LINK icp_v1_link
+       CONNECT TO <old_user> IDENTIFIED BY <password> USING '<host>:1521/<service>';
+
+   CREATE SYNONYM ICP_MIG.UM_USER             FOR <OLD_SCHEMA>.UM_USER@icp_v1_link;
+   CREATE SYNONYM ICP_MIG.UM_USER_ATTRIBUTE   FOR <OLD_SCHEMA>.UM_USER_ATTRIBUTE@icp_v1_link;
+   CREATE SYNONYM ICP_MIG.UM_ROLE             FOR <OLD_SCHEMA>.UM_ROLE@icp_v1_link;
+   CREATE SYNONYM ICP_MIG.UM_USER_ROLE        FOR <OLD_SCHEMA>.UM_USER_ROLE@icp_v1_link;
+   CREATE SYNONYM ICP_MIG.UM_HYBRID_ROLE      FOR <OLD_SCHEMA>.UM_HYBRID_ROLE@icp_v1_link;
+   CREATE SYNONYM ICP_MIG.UM_HYBRID_USER_ROLE FOR <OLD_SCHEMA>.UM_HYBRID_USER_ROLE@icp_v1_link;
+   ```
+
+   The credentials tables work the same way: a link to the credentials database and a synonym for `user_credentials`. Changes made through a database link are part of the same transaction.
+
+2. Edit the configuration variables at the top of `v1_to_v2_oracle.sql`:
+
+   ```sql
+   -- Schema holding the old ICP v1 user store tables
+   DEFINE old_schema = ICP_V1_USERDB
+   -- Schema holding the new ICP v2 main tables
+   DEFINE main_schema = ICP_DB
+   -- Schema holding the new ICP v2 credentials tables
+   DEFINE creds_schema = ICP_CREDS
+   -- Set to 1 to force all migrated users to change password on first login
+   DEFINE reset_passwords = 0
+   ```
+
+3. Run the script with SQL*Plus or SQLcl:
+
+   ```bash
+   sqlplus <user>/<password>@<host>:1521/<service> @v1_to_v2_oracle.sql
+   ```
+
+---
 
 The script prints a status message after each step and a summary table at the end.
 
@@ -119,7 +234,7 @@ ICP v2's default authentication backend (`default_user_service.bal`) supports th
 | `MD5` | `md5` |
 | *(null / `PLAIN_TEXT`)* | `plain_text` |
 
-The migration script copies hashes and salts **as-is**. After migration, set `passwordHashingAlgorithm` in `<ICP_HOME>/conf/deployment.toml` to match your old `PasswordDigest` value. Migrated users will not be forced to change their password on first login by default. Set `@reset_passwords = TRUE` in the script configuration to require a password change on first login.
+The migration script copies hashes and salts **as-is**. After migration, set `passwordHashingAlgorithm` in `<ICP_HOME>/conf/deployment.toml` to match your old `PasswordDigest` value. Migrated users will not be forced to change their password on first login by default. Set `reset_passwords` in the script configuration to require a password change on first login.
 
 ---
 
