@@ -35,8 +35,7 @@
 -- BEGIN TRANSACTION
 -- Everything below is atomic. psql stops at the first error and the open
 -- transaction is rolled back, so the script can simply be re-run after fixing
--- the cause. Writes through postgres_fdw are committed together with the
--- local transaction.
+-- the cause.
 -- ============================================================================
 
 \set ON_ERROR_STOP on
