@@ -319,8 +319,19 @@ export function sourceFieldError(def: SourceFieldDef, value: string | undefined)
     const bad = splitUrls(v).find((u) => !isHttpUrl(u));
     if (bad) return `Not a valid URL: ${bad}`;
   }
+  const { allowed } = def;
+  if (allowed) {
+    const bad = splitList(v).find((item) => !allowed.includes(item));
+    if (bad) return `Unknown value: ${bad}. Use any of: ${allowed.join(', ')}.`;
+  }
   return '';
 }
+
+const splitList = (raw: string): string[] =>
+  raw
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
 
 /** Validation message for a source's display name against its siblings; empty when acceptable. */
 export function sourceNameError(name: string, otherNames: string[]): string {
@@ -1952,10 +1963,7 @@ function settingValue(def: SourceFieldDef, raw: string): unknown {
     case 'boolean':
       return raw === 'true';
     case 'list':
-      return raw
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean);
+      return splitList(raw);
     default:
       return def.kind === 'urls' ? splitUrls(raw).join('\n') : raw;
   }

@@ -362,6 +362,14 @@ describe('source validation', () => {
     const scoped = withValues('sap-successfactors', { ...connection, authType: 'basic', password: 'p', fields: 'displayName, email' });
     expect(toIntegrationRequest(scoped, 'sap_successfactors').settings.fields).toEqual(['displayName', 'email']);
 
+    // Only the person row's fields are accepted, as the integration names them.
+    for (const bad of ['mail', 'displayName, Email', 'email, nickname']) {
+      expect(invalidSourceFields(withValues('sap-successfactors', { ...connection, authType: 'basic', password: 'p', fields: bad })).map((f) => f.key)).toEqual(['fields']);
+    }
+    expect(isSourceValid(withValues('sap-successfactors', { ...connection, authType: 'basic', password: 'p', fields: 'personId, lastChanged' }))).toBe(true);
+    const fields = SOURCE_CONNECTORS.find((c) => c.id === 'sap-successfactors')!.fields.find((f) => f.key === 'fields')!;
+    expect(sourceFieldError(fields, 'displayName, mail')).toBe('Unknown value: mail. Use any of: personId, displayName, firstName, middleName, lastName, preferredName, email, effectiveDate, lastChanged.');
+
     // The cap is a number, and left out when empty.
     expect(toIntegrationRequest(withValues('sap-successfactors', { ...connection, authType: 'basic', password: 'p', maxPeople: '100' }), 'sap_successfactors').settings.maxPeople).toBe(100);
     expect(toIntegrationRequest(scoped, 'sap_successfactors').settings).not.toHaveProperty('maxPeople');

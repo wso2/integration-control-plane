@@ -657,7 +657,13 @@ export const SOURCE_CONNECTORS: SourceConnector[] = [
       ),
       ...G(
         { label: 'Data to sync', collapsed: true },
-        O('fields', 'Fields', 'text', { placeholder: 'displayName, email', helper: 'Comma-separated fields of the person row to publish; personId is always published. Empty for every field.', valueType: 'list' }),
+        O('fields', 'Fields', 'text', {
+          placeholder: 'displayName, email',
+          helper: 'Comma-separated fields of the person row to publish. Any of: personId, displayName, firstName, middleName, lastName, preferredName, email, effectiveDate, lastChanged. personId is always published. Empty for every field.',
+          valueType: 'list',
+          // The integration's PERSON_FIELDS: it fails every run on any other name.
+          allowed: ['personId', 'displayName', 'firstName', 'middleName', 'lastName', 'preferredName', 'email', 'effectiveDate', 'lastChanged'],
+        }),
         O('maxPeople', 'Max People', 'text', { placeholder: '100', helper: 'The most people to sync, up to 1000: the first ones listed, kept in sync. Empty for every person.', valueType: 'integer', range: { min: 1, max: 1000 } }),
       ),
       ...G(
