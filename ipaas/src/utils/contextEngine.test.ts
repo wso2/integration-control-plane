@@ -381,6 +381,8 @@ describe('source validation', () => {
     const pageSize = SOURCE_CONNECTORS.find((c) => c.id === 'sap-successfactors')!.fields.find((f) => f.key === 'pageSize')!;
     expect(sourceFieldError(pageSize, '1001')).toBe('Enter a number from 1 to 1000.');
     expect(isSourceValid(withValues('sap-successfactors', { ...basic, maxPeople: '' }))).toBe(true);
+    // A value that is not a number is outside any range, whatever the field's value type.
+    expect(sourceFieldError({ key: 'n', label: 'N', kind: 'text', range: { min: 1, max: 10 } }, 'soon')).toBe('Enter a number from 1 to 10.');
   });
 
   it('shows and requires only the fields of the chosen Google auth flow', () => {

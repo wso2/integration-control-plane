@@ -313,7 +313,7 @@ export function sourceFieldError(def: SourceFieldDef, value: string | undefined)
   if (def.kind === 'url' && !isHttpUrl(v)) return 'Enter a full http(s) URL.';
   if (def.valueType === 'integer' && !/^\d+$/.test(v)) return 'Enter a whole number.';
   if (def.valueType === 'number' && !Number.isFinite(Number(v))) return 'Enter a number.';
-  if (def.range && (Number(v) < def.range.min || Number(v) > def.range.max)) return `Enter a number from ${def.range.min} to ${def.range.max}.`;
+  if (def.range && !(Number(v) >= def.range.min && Number(v) <= def.range.max)) return `Enter a number from ${def.range.min} to ${def.range.max}.`;
   if (def.cronSeconds && !isCronInterval(Number(v))) return 'Enter seconds that divide an hour or a day evenly, such as 300, 900, 3600 or 86400.';
   if (def.kind === 'urls') {
     const bad = splitUrls(v).find((u) => !isHttpUrl(u));
