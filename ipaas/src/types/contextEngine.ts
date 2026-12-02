@@ -227,6 +227,10 @@ export interface SourceFieldDef {
   accept?: string;
   /** The most characters the value may have. */
   maxLength?: number;
+  /** The smallest and largest values a numeric field accepts, inclusive. */
+  range?: { min: number; max: number };
+  /** The only items a `list` field may hold; any item when absent. */
+  allowed?: readonly string[];
   /** Render this field only when its condition is met; always shown when absent. */
   showWhen?: SourceFieldCondition;
   /**

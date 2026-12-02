@@ -313,13 +313,25 @@ export function sourceFieldError(def: SourceFieldDef, value: string | undefined)
   if (def.kind === 'url' && !isHttpUrl(v)) return 'Enter a full http(s) URL.';
   if (def.valueType === 'integer' && !/^\d+$/.test(v)) return 'Enter a whole number.';
   if (def.valueType === 'number' && !Number.isFinite(Number(v))) return 'Enter a number.';
+  if (def.range && !(Number(v) >= def.range.min && Number(v) <= def.range.max)) return `Enter a number from ${def.range.min} to ${def.range.max}.`;
   if (def.cronSeconds && !isCronInterval(Number(v))) return 'Enter seconds that divide an hour or a day evenly, such as 300, 900, 3600 or 86400.';
   if (def.kind === 'urls') {
     const bad = splitUrls(v).find((u) => !isHttpUrl(u));
     if (bad) return `Not a valid URL: ${bad}`;
   }
+  const { allowed } = def;
+  if (allowed) {
+    const bad = splitList(v).find((item) => !allowed.includes(item));
+    if (bad) return `Unknown value: ${bad}. Use any of: ${allowed.join(', ')}.`;
+  }
   return '';
 }
+
+const splitList = (raw: string): string[] =>
+  raw
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
 
 /** Validation message for a source's display name against its siblings; empty when acceptable. */
 export function sourceNameError(name: string, otherNames: string[]): string {
@@ -1951,10 +1963,7 @@ function settingValue(def: SourceFieldDef, raw: string): unknown {
     case 'boolean':
       return raw === 'true';
     case 'list':
-      return raw
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean);
+      return splitList(raw);
     default:
       return def.kind === 'urls' ? splitUrls(raw).join('\n') : raw;
   }
