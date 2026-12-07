@@ -27,7 +27,7 @@ import ExecutionSummary from './ExecutionSummary';
 import FlowRail from './FlowRail';
 import NodeDetailPanel from './NodeDetailPanel';
 import WorkflowTimeline from './WorkflowTimeline';
-import { buildTimeline, extractNodeExecutionDetail, extractWorkflowInput, flowUnavailable, jsonPretty, signalEventIds, type TimelineSpan, modelStepId, modelStepActivity } from './helpers';
+import { buildTimeline, dataEventName, extractNodeExecutionDetail, extractWorkflowInput, flowUnavailable, jsonPretty, signalEventIds, type TimelineSpan, modelStepId, modelStepActivity } from './helpers';
 
 // The instance Overview: summary cards, the flow/agent rail, and the timeline or execution graph.
 
@@ -98,10 +98,9 @@ export default function WorkflowFlowTab({
         if ((n.metadata?.['stepId'] as string | undefined) === 'model' && n.label) map.set(n.id, modelStepId(n.label));
       }
       for (const e of events) {
-        if ((e['eventType'] ?? '') !== 'WORKFLOW_EXECUTION_SIGNALED') continue;
-        const name = (e['attributes'] as Record<string, unknown> | undefined)?.['signalName'];
+        const name = dataEventName(e);
         const id = e['eventId'];
-        if (typeof name === 'string' && (typeof id === 'string' || typeof id === 'number')) map.set(String(id), `event:${name}`);
+        if (name !== null && (typeof id === 'string' || typeof id === 'number')) map.set(String(id), `event:${name}`);
       }
     }
     return map;

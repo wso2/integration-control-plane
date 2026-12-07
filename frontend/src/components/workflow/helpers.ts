@@ -723,10 +723,12 @@ export function buildTimeline(events: ReadonlyArray<Record<string, unknown>>): T
   );
   children.forEach((g, id) => pushGroup(`child-${id}`, g));
 
-  // Signals are point-in-time events (no duration): start === end, rendered as a marker.
+  // Data events (signals, and an agent's sendData updates) are point-in-time: start === end, rendered as a marker.
   for (const p of parsed) {
-    if (p.time === null || p.type !== 'WORKFLOW_EXECUTION_SIGNALED') continue;
-    spans.push({ key: `signal-${p.id}`, eventId: p.id, label: asStr(p.attrs['signalName']) ?? 'Signal', category: 'SIGNAL', status: '', start: p.time, end: p.time, running: false });
+    if (p.time === null) continue;
+    const name = eventNameOf(p.type, p.attrs);
+    if (name === null && p.type !== 'WORKFLOW_EXECUTION_SIGNALED') continue;
+    spans.push({ key: `signal-${p.id}`, eventId: p.id, label: name ?? 'Signal', category: 'SIGNAL', status: '', start: p.time, end: p.time, running: false });
   }
 
   // Workflow first, then by start time so bars read top-to-bottom in execution order.
@@ -776,6 +778,26 @@ export function decodePayloads(container: unknown): unknown {
   if (!Array.isArray(payloads) || payloads.length === 0) return null;
   const decoded = payloads.map((p) => decodePayload(p as Payload));
   return decoded.length === 1 ? decoded[0] : decoded;
+}
+
+// A durable agent's sendData arrives as the update `agentSendData` (the event name is its first argument); other
+// data events arrive as signals.
+const AGENT_SEND_DATA_UPDATE = 'agentSendData';
+
+function eventNameOf(type: string, attrs: Record<string, unknown>): string | null {
+  if (type === 'WORKFLOW_EXECUTION_SIGNALED') return asStr(attrs['signalName']) ?? null;
+  if (type !== 'WORKFLOW_EXECUTION_UPDATE_ACCEPTED') return null;
+  const input = asRecord(asRecord(attrs['acceptedRequest'])['input']);
+  if (input['name'] !== AGENT_SEND_DATA_UPDATE) return null;
+  const payloads = asRecord(input['args'])['payloads'];
+  if (!Array.isArray(payloads) || payloads.length === 0) return null;
+  const name = decodePayload(payloads[0] as Payload);
+  return typeof name === 'string' ? name : null;
+}
+
+// The data event a history event delivered (a signal or an agent's sendData update), or null for any other event.
+export function dataEventName(e: Record<string, unknown>): string | null {
+  return eventNameOf((asStr(e['eventType']) ?? '').replace(/^EVENT_TYPE_/, '').toUpperCase(), asRecord(e['attributes']));
 }
 
 // Extracts the start input from a workflow history's WORKFLOW_EXECUTION_STARTED event.
@@ -948,8 +970,7 @@ export function parseModelCall(detail: NodeExecutionDetail): ModelCallView | nul
 export function signalEventIds(events: ReadonlyArray<Record<string, unknown>>, name: string): Set<string> {
   const ids = new Set<string>();
   for (const e of events) {
-    if (eventTypeOf(e) !== 'WORKFLOW_EXECUTION_SIGNALED') continue;
-    if (asStr(asRecord(e['attributes'])['signalName']) === name) {
+    if (dataEventName(e) === name) {
       const id = asStr(e['eventId']);
       if (id) ids.add(id);
     }
