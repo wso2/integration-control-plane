@@ -1614,16 +1614,12 @@ GO
 
 -- Proxy Service Endpoints (MI)
 CREATE TABLE mi_proxy_service_endpoint_artifacts (
+    id BIGINT IDENTITY (1, 1) PRIMARY KEY,
     runtime_id CHAR(36) NOT NULL,
     proxy_name NVARCHAR (150) NOT NULL,
-    endpoint_url NVARCHAR (250) NOT NULL,
+    endpoint_url NVARCHAR (4000) NOT NULL,
     created_at DATETIME2 NOT NULL DEFAULT GETDATE (),
     updated_at DATETIME2 NOT NULL DEFAULT GETDATE (),
-    PRIMARY KEY (
-        runtime_id,
-        proxy_name,
-        endpoint_url
-    ),
     CONSTRAINT fk_mi_proxy_service_endpoint_artifacts_runtime FOREIGN KEY (runtime_id) REFERENCES runtimes (runtime_id) ON DELETE CASCADE,
     INDEX idx_mi_proxy_service_endpoint_artifacts_runtime_id (runtime_id),
     INDEX idx_mi_proxy_service_endpoint_artifacts_proxy_name (proxy_name)
@@ -1639,9 +1635,7 @@ BEGIN
     UPDATE mi_proxy_service_endpoint_artifacts
     SET updated_at = GETDATE()
     FROM mi_proxy_service_endpoint_artifacts rpse
-    INNER JOIN inserted i ON rpse.runtime_id = i.runtime_id 
-        AND rpse.proxy_name = i.proxy_name 
-        AND rpse.endpoint_url = i.endpoint_url;
+    INNER JOIN inserted i ON rpse.id = i.id;
 END;
 GO
 
