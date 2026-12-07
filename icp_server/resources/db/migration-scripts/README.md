@@ -359,3 +359,25 @@ sqlcmd -S <server> -U <user> -P <password> -d <icp_db_name> -i add_runtime_retir
 # Oracle (run as the ICP schema owner)
 sqlplus <icp_schema_user>/<password>@//<host>:1521/<service_name> @add_runtime_retirement_oracle.sql
 ```
+
+---
+
+## Upgrading an existing ICP v2 deployment on Microsoft SQL Server: unnamed runtimes
+
+Deployments on **Microsoft SQL Server** whose database was initialised before this change must
+run `fix_unnamed_runtime_identity_mssql.sql` once against the **main ICP DB**. Fresh installs do
+not need it, and other database engines are not affected.
+
+A runtime's name is optional, and the replicas of one deployment usually leave it unset. A
+retired runtime also has its name cleared. SQL Server treats NULLs as equal in the unique
+constraint on `runtimes (component_id, environment_id, name)`, so only one unnamed runtime could
+exist per component and environment. Without the script, a second unnamed replica's heartbeat
+fails, and so does the heartbeat that retires a second runtime in the same component and
+environment. The script replaces the constraint with a unique index that only covers named
+runtimes, so named runtimes stay unique.
+
+The script is **idempotent** — safe to re-run — and ICP can keep running.
+
+```bash
+sqlcmd -S <server> -U <user> -P <password> -d <icp_db_name> -i fix_unnamed_runtime_identity_mssql.sql
+```
