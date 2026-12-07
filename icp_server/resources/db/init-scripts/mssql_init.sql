@@ -1082,7 +1082,6 @@ CREATE TABLE runtimes (
     CONSTRAINT fk_runtime_project FOREIGN KEY (project_id) REFERENCES projects (project_id) ON DELETE CASCADE,
     CONSTRAINT fk_runtime_component FOREIGN KEY (component_id) REFERENCES components (component_id),
     CONSTRAINT fk_runtime_env FOREIGN KEY (environment_id) REFERENCES environments (environment_id),
-    CONSTRAINT uq_runtime_identity UNIQUE (component_id, environment_id, name),
     INDEX idx_runtime_type (runtime_type),
     INDEX idx_status (status),
     INDEX idx_env (environment_id),
@@ -1091,6 +1090,12 @@ CREATE TABLE runtimes (
     INDEX idx_last_heartbeat (last_heartbeat),
     INDEX idx_registration_time (registration_time)
 );
+GO
+
+-- Unique among named runtimes only, as on the other databases. A unique constraint treats NULLs
+-- as equal on SQL Server, so it would allow only one unnamed runtime (a replica, or a retired
+-- runtime whose name was cleared) per component and environment.
+CREATE UNIQUE INDEX uq_runtime_identity ON runtimes (component_id, environment_id, name) WHERE name IS NOT NULL;
 GO
 
 -- Workaround for multiple CASCADE paths
