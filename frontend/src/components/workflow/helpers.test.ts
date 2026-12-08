@@ -20,6 +20,8 @@ import { describe, expect, it } from 'vitest';
 import {
   ANY_TIME,
   buildFormResult,
+  buildTimeline,
+  dataEventName,
   CUSTOM_RANGE,
   emptyWorkQueueMessage,
   formIsAuthoritative,
@@ -30,6 +32,7 @@ import {
   isRelativeRange,
   parseFormSchema,
   parseRawJson,
+  signalEventIds,
   TIME_PRESETS,
   timeRangeBounds,
   type FormField,
@@ -239,5 +242,47 @@ describe('emptyWorkQueueMessage', () => {
   it('keeps the plain message for Any time', () => {
     expect(emptyWorkQueueMessage('PENDING', ANY_TIME)).toBe('No pending tasks.');
     expect(emptyWorkQueueMessage('All', ANY_TIME)).toBe('No tasks.');
+  });
+});
+
+// What the workflow module's history gives for a durable agent's sendData: an accepted update, the event name first.
+const json = (v: unknown) => ({ metadata: { encoding: btoa('json/plain') }, data: btoa(JSON.stringify(v)) });
+const SEND_DATA = {
+  eventId: '53',
+  eventType: 'WORKFLOW_EXECUTION_UPDATE_ACCEPTED',
+  timestamp: '2026-12-04T08:19:04Z',
+  attributes: { acceptedRequest: { input: { name: 'agentSendData', args: { payloads: [json('crewReport'), json({ lineClear: true })] } } } },
+};
+const SIGNAL = { eventId: '12', eventType: 'WORKFLOW_EXECUTION_SIGNALED', timestamp: '2026-12-04T08:18:00Z', attributes: { signalName: 'approval' } };
+const OTHER_UPDATE = { ...SEND_DATA, eventId: '60', attributes: { acceptedRequest: { input: { name: 'somethingElse', args: { payloads: [json('crewReport')] } } } } };
+
+describe('dataEventName', () => {
+  it('reads the event name from an agent sendData update', () => {
+    expect(dataEventName(SEND_DATA)).toBe('crewReport');
+  });
+
+  it('reads the signal name from a signal', () => {
+    expect(dataEventName(SIGNAL)).toBe('approval');
+    expect(dataEventName({ ...SIGNAL, eventType: 'EVENT_TYPE_WORKFLOW_EXECUTION_SIGNALED' })).toBe('approval');
+  });
+
+  it('ignores other updates and other events', () => {
+    expect(dataEventName(OTHER_UPDATE)).toBeNull();
+    expect(dataEventName({ eventId: '1', eventType: 'WORKFLOW_EXECUTION_STARTED', attributes: {} })).toBeNull();
+  });
+});
+
+describe('signalEventIds', () => {
+  it('finds an agent data event delivered as an update', () => {
+    expect([...signalEventIds([SIGNAL, SEND_DATA, OTHER_UPDATE], 'crewReport')]).toEqual(['53']);
+  });
+});
+
+describe('buildTimeline', () => {
+  it('marks an agent sendData update on the timeline like a signal', () => {
+    const labels = buildTimeline([SIGNAL, SEND_DATA, OTHER_UPDATE])
+      .spans.filter((s) => s.category === 'SIGNAL')
+      .map((s) => s.label);
+    expect(labels).toEqual(['approval', 'crewReport']);
   });
 });
