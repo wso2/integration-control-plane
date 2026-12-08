@@ -359,3 +359,31 @@ sqlcmd -S <server> -U <user> -P <password> -d <icp_db_name> -i add_runtime_retir
 # Oracle (run as the ICP schema owner)
 sqlplus <icp_schema_user>/<password>@//<host>:1521/<service_name> @add_runtime_retirement_oracle.sql
 ```
+
+---
+
+## Upgrading an existing ICP v2 deployment: proxy service endpoint URLs up to 4000 characters
+
+Deployments whose database was initialised before this change should run the script once
+against the **main ICP DB**, with ICP stopped. Fresh installs do not need it — the `*_init.sql`
+scripts already contain the new table definition.
+
+Without it, ICP rejects the whole heartbeat from an MI runtime when one of its proxy services
+has an address longer than 500 characters (250 on Microsoft SQL Server), and the runtime is not
+registered or updated. A JMS proxy's address includes every JMS connection factory parameter,
+so it often goes over that limit. `endpoint_url` was part of the primary key, so the column
+could not simply be widened; the table now has an `id` primary key instead.
+
+The script drops and recreates `mi_proxy_service_endpoint_artifacts`. The table holds no data
+of its own: ICP rewrites it from every full heartbeat, and every runtime sends one after ICP
+restarts. The scripts are **idempotent** — safe to re-run.
+
+| Engine | Script |
+|---|---|
+| H2 | `widen_proxy_endpoint_url_h2.sql` |
+| MySQL / MariaDB | `widen_proxy_endpoint_url_mysql.sql` |
+| PostgreSQL | `widen_proxy_endpoint_url_postgresql.sql` |
+| Microsoft SQL Server | `widen_proxy_endpoint_url_mssql.sql` |
+| Oracle (19c+) | `widen_proxy_endpoint_url_oracle.sql` |
+
+Run it exactly like the runtime-retirement script above.

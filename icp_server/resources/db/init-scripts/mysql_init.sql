@@ -938,12 +938,12 @@ CREATE TABLE mi_proxy_service_artifacts (
 
 -- Proxy Service Endpoints (MI)
 CREATE TABLE mi_proxy_service_endpoint_artifacts (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
     runtime_id CHAR(36) NOT NULL,
     proxy_name VARCHAR(200) NOT NULL,
-    endpoint_url VARCHAR(500) NOT NULL,
+    endpoint_url VARCHAR(4000) NOT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    PRIMARY KEY (runtime_id, proxy_name, endpoint_url(255)),
     CONSTRAINT fk_mi_proxy_service_endpoint_artifacts_runtime FOREIGN KEY (runtime_id) REFERENCES runtimes (runtime_id) ON DELETE CASCADE,
     INDEX idx_mi_proxy_service_endpoint_artifacts_runtime_id (runtime_id),
     INDEX idx_mi_proxy_service_endpoint_artifacts_proxy_name (proxy_name)

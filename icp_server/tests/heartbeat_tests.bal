@@ -44,6 +44,7 @@ const string HB_SECOND_NAME = "hb-restart-test-second-runtime";
 // teardown so rows never leak when an assertion aborts the test.
 const string HB_SERVICE_LISTENER_ID = "aa000001-test-test-test-000000000010";
 const string HB_CAPP_VERSIONS_ID = "aa000001-test-test-test-000000000011";
+const string HB_LONG_PROXY_EP_ID = "aa000001-test-test-test-000000000013";
 
 // =============================================================================
 // Helpers
@@ -548,4 +549,57 @@ function testCompositeAppsWithSameNameAndDifferentVersions() returns error? {
             "Component query should not collapse a second version with the same name");
 
     cleanupRuntime(HB_CAPP_VERSIONS_ID);
+}
+
+// =============================================================================
+// Test 5: a proxy endpoint longer than 500 characters must not reject the heartbeat
+//
+// A JMS proxy's address carries every connection factory parameter, so it easily goes past
+// 500 characters. An endpoint listed twice for the same proxy must be stored only once.
+// =============================================================================
+@test:Config {
+    groups: ["heartbeat", "proxy-endpoints"]
+}
+function testLongAndDuplicateProxyEndpoints() returns error? {
+    cleanupRuntime(HB_LONG_PROXY_EP_ID);
+
+    string longEndpoint = "jms:/OrderQueue?transport.jms.ConnectionFactoryJNDIName=QueueConnectionFactory"
+        + "&java.naming.factory.initial=org.apache.activemq.jndi.ActiveMQInitialContextFactory"
+        + "&java.naming.provider.url=failover:(tcp://localhost:61616,tcp://127.0.0.1:61616)";
+    while longEndpoint.length() <= 1000 {
+        longEndpoint += "&transport.jms.CacheLevel=consumer&transport.jms.SessionTransacted=false";
+    }
+    string httpEndpoint = "http://localhost:8290/services/OrderProxy";
+
+    types:Heartbeat heartbeat = {
+        runtimeId: HB_LONG_PROXY_EP_ID,
+        runtime: "hb-long-proxy-endpoint-runtime",
+        runtimeType: "MI",
+        status: "RUNNING",
+        environment: HB_ENV_ID,
+        project: HB_PROJECT_ID,
+        component: HB_COMPONENT_ID,
+        version: "4.7.0",
+        nodeInfo: {platformName: "wso2-mi"},
+        artifacts: {
+            proxyServices: [
+                {name: "OrderProxy", endpoints: [longEndpoint, httpEndpoint, longEndpoint]}
+            ]
+        },
+        runtimeHash: "test-hash-long-proxy-endpoint",
+        timestamp: time:utcNow()
+    };
+
+    types:HeartbeatResponse response = check storage:processHeartbeat(heartbeat, preResolved = true);
+    test:assertTrue(response.acknowledged,
+            "Heartbeat with a proxy endpoint longer than 500 characters should be acknowledged");
+
+    types:ProxyService[] proxies = check storage:getProxyServicesForRuntime(HB_LONG_PROXY_EP_ID);
+    test:assertEquals(proxies.length(), 1);
+    string[] endpoints = proxies[0].endpoints ?: [];
+    test:assertEquals(endpoints.length(), 2, "A repeated endpoint should be stored only once");
+    test:assertTrue(endpoints.indexOf(longEndpoint) != (), "The long endpoint should be stored in full");
+    test:assertTrue(endpoints.indexOf(httpEndpoint) != ());
+
+    cleanupRuntime(HB_LONG_PROXY_EP_ID);
 }

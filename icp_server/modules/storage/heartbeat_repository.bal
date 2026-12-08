@@ -1214,7 +1214,14 @@ isolated function insertMIArtifacts(string runtimeId, types:Heartbeat heartbeat)
 
         // Persist endpoints if present
         if proxy.endpoints is string[] {
+            // The table has no unique key on endpoint_url (it can be too long to index), so skip
+            // an endpoint the heartbeat lists more than once for the same proxy.
+            map<boolean> seenEndpoints = {};
             foreach string ep in <string[]>proxy.endpoints {
+                if seenEndpoints.hasKey(ep) {
+                    continue;
+                }
+                seenEndpoints[ep] = true;
                 if isMSSQL() {
                     _ = check dbClient->execute(`
                         INSERT INTO mi_proxy_service_endpoint_artifacts (runtime_id, proxy_name, endpoint_url)
