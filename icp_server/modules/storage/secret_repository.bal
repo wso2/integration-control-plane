@@ -118,6 +118,15 @@ public isolated function createComponentEnvBoundOrgSecret(string environmentId, 
     return keyId + "." + keyMaterial;
 }
 
+type OrgSecretListRow record {|
+    string key_id;
+    string environment_id;
+    string environment_name;
+    int bound;
+    string created_at;
+    string? created_by;
+|};
+
 // List all org-level secrets, optionally filtered by environment.
 // Returns truncated entries (keyId + "....") — key material is never returned.
 public isolated function listOrgSecrets(string? environmentId = ()) returns types:OrgSecretListEntry[]|error {
@@ -139,16 +148,11 @@ public isolated function listOrgSecrets(string? environmentId = ()) returns type
 
     query = sql:queryConcat(query, ` ORDER BY os.created_at DESC`);
 
-    stream<record {|
-        string key_id;
-        string environment_id;
-        string environment_name;
-        int bound;
-        string created_at;
-        string? created_by;
-    |}, sql:Error?> s = dbClient->query(query);
+    stream<OrgSecretListRow, sql:Error?> s = dbClient->query(query);
+    // Drain first: getDisplayNameById queries the pool, and must not wait on it while this stream holds a connection
+    OrgSecretListRow[] rows = check from OrgSecretListRow row in s select row;
 
-    types:OrgSecretListEntry[] entries = check from var row in s
+    types:OrgSecretListEntry[] entries = from var row in rows
         select {
             keyId: row.key_id,
             environmentId: row.environment_id,
