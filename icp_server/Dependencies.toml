@@ -651,7 +651,7 @@ modules = [
 [[package]]
 org = "wso2"
 name = "icp_server"
-version = "2.1.1-SNAPSHOT"
+version = "2.1.2-SNAPSHOT"
 dependencies = [
 	{org = "ballerina", name = "cache"},
 	{org = "ballerina", name = "crypto"},

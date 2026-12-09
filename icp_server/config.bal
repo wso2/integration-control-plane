@@ -19,7 +19,7 @@ import icp_server.types;
 import ballerina/file;
 
 // ICP version
-configurable string icpVersion = "2.1.1-SNAPSHOT";
+configurable string icpVersion = "2.1.2-SNAPSHOT";
 
 // Server configuration
 configurable int serverPort = 9446;
