@@ -433,9 +433,8 @@ public isolated function getTryItTarget(string componentId, string environmentId
             AND r.environment_id = ${environmentId} AND r.status = 'RUNNING'
             AND l.listener_port = ${port}`, usableTryItHostPredicate());
     stream<record {|string host; string protocol;|}, sql:Error?> rs = dbClient->query(query);
-    record {|string host; string protocol;|}[] rows = check from var r in rs
-        limit 1
-        select r;
+    // Read to the end: a query that stops early (e.g. `limit 1`) never closes the stream, leaking its connection
+    record {|string host; string protocol;|}[] rows = check from var r in rs select r;
     if rows.length() == 0 {
         return ();
     }
