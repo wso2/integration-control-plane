@@ -324,6 +324,11 @@ export function sourceFieldError(def: SourceFieldDef, value: string | undefined)
     const bad = splitList(v).find((item) => !allowed.includes(item));
     if (bad) return `Unknown value: ${bad}. Use any of: ${allowed.join(', ')}.`;
   }
+  const { itemPattern } = def;
+  if (itemPattern) {
+    const bad = splitList(v).find((item) => !itemPattern.pattern.test(item));
+    if (bad) return `Not ${itemPattern.describe}: ${bad}`;
+  }
   return '';
 }
 

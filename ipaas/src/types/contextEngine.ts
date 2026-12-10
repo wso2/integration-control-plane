@@ -231,6 +231,8 @@ export interface SourceFieldDef {
   range?: { min: number; max: number };
   /** The only items a `list` field may hold; any item when absent. */
   allowed?: readonly string[];
+  /** The form each item of a `list` field must have, and what such an item is, for the message (e.g. "an email domain, such as acme.example"). */
+  itemPattern?: { pattern: RegExp; describe: string };
   /** Render this field only when its condition is met; always shown when absent. */
   showWhen?: SourceFieldCondition;
   /**

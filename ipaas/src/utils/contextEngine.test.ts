@@ -389,6 +389,15 @@ describe('source validation', () => {
     const pageSize = SOURCE_CONNECTORS.find((c) => c.id === 'sap-successfactors')!.fields.find((f) => f.key === 'pageSize')!;
     expect(sourceFieldError(pageSize, '1001')).toBe('Enter a number from 1 to 1000.');
     expect(isSourceValid(withValues('sap-successfactors', { ...basic, maxPeople: '' }))).toBe(true);
+
+    // The email domains split on commas, and are left out when empty.
+    expect(toIntegrationRequest(withValues('sap-successfactors', { ...basic, emailDomains: 'acme.com, Beta.example' }), 'sap_successfactors').settings.emailDomains).toEqual(['acme.com', 'Beta.example']);
+    expect(toIntegrationRequest(withValues('sap-successfactors', basic), 'sap_successfactors').settings).not.toHaveProperty('emailDomains');
+    for (const bad of ['acme', '@acme.com', 'ada@acme.com', 'acme.com, -x.com']) {
+      expect(invalidSourceFields(withValues('sap-successfactors', { ...basic, emailDomains: bad })).map((f) => f.key)).toEqual(['emailDomains']);
+    }
+    const emailDomains = SOURCE_CONNECTORS.find((c) => c.id === 'sap-successfactors')!.fields.find((f) => f.key === 'emailDomains')!;
+    expect(sourceFieldError(emailDomains, 'acme.com, acme')).toBe('Not an email domain, such as acme.com: acme');
     // A value that is not a number is outside any range, whatever the field's value type.
     expect(sourceFieldError({ key: 'n', label: 'N', kind: 'text', range: { min: 1, max: 10 } }, 'soon')).toBe('Enter a number from 1 to 10.');
   });

@@ -635,7 +635,7 @@ export const SOURCE_CONNECTORS: SourceConnector[] = [
     popular: true,
     logo: `${CONNECTOR_LOGO_BASE}sap.webp`,
     icon: 'building',
-    // Mirrors the Ballerina `sap.successfactors` integration's settings: the API server, the company id, its auth block, the fields to publish, and the page size.
+    // Mirrors the Ballerina `sap.successfactors` integration's settings: the API server, the company id, its auth block, the fields to publish, the cap, the email domains, and the page size.
     fields: [
       ...G(
         'Connection',
@@ -665,6 +665,13 @@ export const SOURCE_CONNECTORS: SourceConnector[] = [
           allowed: ['personId', 'displayName', 'firstName', 'middleName', 'lastName', 'preferredName', 'email', 'effectiveDate', 'lastChanged'],
         }),
         O('maxPeople', 'Max People', 'text', { placeholder: '100', helper: 'The most people to sync, up to 1000: the first ones listed, kept in sync. Empty for every person.', valueType: 'integer', range: { min: 1, max: 1000 } }),
+        O('emailDomains', 'Email Domains', 'text', {
+          placeholder: 'acme.com',
+          helper: "Comma-separated. Only people whose primary email address is at one of these domains are synced, such as your company's own, leaving out a demo company's sample employees. Subdomains don't match. Empty for every person.",
+          valueType: 'list',
+          // The integration's own check: a host name with at least one dot, without the "@".
+          itemPattern: { pattern: /^[A-Za-z0-9][A-Za-z0-9-]*(\.[A-Za-z0-9][A-Za-z0-9-]*)+$/, describe: 'an email domain, such as acme.com' },
+        }),
       ),
       ...G(
         { label: 'Sync options', collapsed: true },
