@@ -42,6 +42,11 @@ repositories {
     maven {
         url 'https://maven.wso2.org/nexus/content/groups/wso2-public/'
     }
+    // Read-only mirror of the WSO2 Nexus. During the Nexus 3 migration, artifacts can only be
+    // downloaded from here.
+    maven {
+        url 'https://readonly-maven.wso2.org/nexus/content/groups/wso2-public/'
+    }
 }
 
 // Configuration for cipher tool JARs and their dependencies
