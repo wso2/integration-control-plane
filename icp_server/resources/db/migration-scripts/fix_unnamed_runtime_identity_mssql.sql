@@ -12,10 +12,16 @@ SET QUOTED_IDENTIFIER ON;
 SET ANSI_NULLS ON;
 GO
 
+-- One transaction, so named runtimes stay unique throughout: the DROP locks the table until the
+-- index exists, and if anything fails the original constraint is restored.
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
 IF EXISTS (SELECT 1 FROM sys.key_constraints WHERE name = 'uq_runtime_identity' AND parent_object_id = OBJECT_ID('runtimes'))
     ALTER TABLE runtimes DROP CONSTRAINT uq_runtime_identity;
-GO
 
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'uq_runtime_identity' AND object_id = OBJECT_ID('runtimes'))
     CREATE UNIQUE INDEX uq_runtime_identity ON runtimes (component_id, environment_id, name) WHERE name IS NOT NULL;
+
+COMMIT TRANSACTION;
 GO
