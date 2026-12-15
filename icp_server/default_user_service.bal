@@ -55,7 +55,7 @@ final string resolvedCredDbUser = check resolveSecret(credentialsDbUser);
 final string resolvedCredDbPassword = check resolveSecret(credentialsDbPassword);
 final storage:DatabaseConnectionManager credentialsDbManager = check new storage:DatabaseConnectionManager(
     credentialsDbType, credentialsDbHost, credentialsDbPort,
-    credentialsDbName, resolvedCredDbUser, resolvedCredDbPassword, credentialsDbUseTLS
+    credentialsDbName, resolvedCredDbUser, resolvedCredDbPassword, storage:connectionPool(), credentialsDbUseTLS
 );
 final sql:Client credentialsDbClient = credentialsDbManager.getClient();
 

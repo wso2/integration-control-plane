@@ -34,7 +34,8 @@ function createDbClient() returns sql:Client|error {
     map<string> dbSecrets = check resolveSecretsTable(dbUser, dbPassword);
     string resolvedUser = check utils:resolveConfig(dbUser, dbSecrets);
     string resolvedPassword = check utils:resolveConfig(dbPassword, dbSecrets);
-    DatabaseConnectionManager dbManager = check new (dbType, dbHost, dbPort, dbName, resolvedUser, resolvedPassword, dbUseTLS);
+    DatabaseConnectionManager dbManager = check new (dbType, dbHost, dbPort, dbName, resolvedUser, resolvedPassword,
+            connectionPool(), dbUseTLS);
     return dbManager.getClient();
 }
 

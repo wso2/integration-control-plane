@@ -154,7 +154,6 @@ public isolated function hasProjectComponents(string projectId) returns boolean|
 
 // Get all components with optional project filter
 public isolated function getComponents(string? projectId, types:ComponentOptionsInput? options = ()) returns types:Component[]|error {
-    types:Component[] components = [];
     sql:ParameterizedQuery whereClause = ` WHERE 1=1 `;
     sql:ParameterizedQuery whereConditions = ` `;
 
@@ -179,12 +178,9 @@ public isolated function getComponents(string? projectId, types:ComponentOptions
     sql:ParameterizedQuery query = sql:queryConcat(selectClause, whereClause, whereConditions, orderByClause);
 
     stream<types:ComponentInDB, sql:Error?> componentStream = dbClient->query(query);
-
-    check from types:ComponentInDB component in componentStream
-        do {
-            components.push(mapToComponent(component));
-        };
-    return components;
+    // Drain first: mapToComponent queries user names, and must not wait on the pool while this stream holds a connection
+    types:ComponentInDB[] rows = check from types:ComponentInDB row in componentStream select row;
+    return from types:ComponentInDB row in rows select mapToComponent(row);
 }
 
 // Get all components for multiple projects (RBAC-aware batch query)
@@ -192,8 +188,6 @@ public isolated function getComponentsByProjectIds(string[] projectIds, types:Co
     if projectIds.length() == 0 {
         return [];
     }
-
-    types:Component[] components = [];
 
     sql:ParameterizedQuery selectClause = `SELECT c.component_id, c.project_id, c.name as component_name, c.display_name as component_display_name, c.description as component_description, 
                                                   c.component_type, c.display_type as component_display_type, c.component_sub_type,
@@ -222,13 +216,9 @@ public isolated function getComponentsByProjectIds(string[] projectIds, types:Co
     sql:ParameterizedQuery query = sql:queryConcat(selectClause, inClause, orderByClause);
 
     stream<types:ComponentInDB, sql:Error?> componentStream = dbClient->query(query);
-
-    check from types:ComponentInDB component in componentStream
-        do {
-            components.push(mapToComponent(component));
-        };
-
-    return components;
+    // Drain first: mapToComponent queries user names, and must not wait on the pool while this stream holds a connection
+    types:ComponentInDB[] rows = check from types:ComponentInDB row in componentStream select row;
+    return from types:ComponentInDB row in rows select mapToComponent(row);
 }
 
 // Get components by component IDs (integration IDs) using SQL IN clause
@@ -241,8 +231,6 @@ public isolated function getComponentsByIds(string[] componentIds) returns types
     if componentIds.length() > 5000 {
         log:printWarn(string `Large component ID list: ${componentIds.length()} components`);
     }
-
-    types:Component[] components = [];
 
     sql:ParameterizedQuery selectClause = `SELECT c.component_id, c.project_id, c.name as component_name, c.display_name as component_display_name, c.description as component_description, 
                                                   c.component_type, c.display_type as component_display_type, c.component_sub_type,
@@ -271,13 +259,9 @@ public isolated function getComponentsByIds(string[] componentIds) returns types
     sql:ParameterizedQuery query = sql:queryConcat(selectClause, inClause, orderByClause);
 
     stream<types:ComponentInDB, sql:Error?> componentStream = dbClient->query(query);
-
-    check from types:ComponentInDB component in componentStream
-        do {
-            components.push(mapToComponent(component));
-        };
-
-    return components;
+    // Drain first: mapToComponent queries user names, and must not wait on the pool while this stream holds a connection
+    types:ComponentInDB[] rows = check from types:ComponentInDB row in componentStream select row;
+    return from types:ComponentInDB row in rows select mapToComponent(row);
 }
 
 // Get project ID for a given component ID (lightweight query for access control)

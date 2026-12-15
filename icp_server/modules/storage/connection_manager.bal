@@ -34,17 +34,18 @@ public enum DatabaseType {
     ORACLE = "oracle"
 }
 
+// Built by callers and passed in, never read inside DatabaseConnectionManager.init: module init orders
+// dbClient before configurables referenced only from a class's init, which left the pool at its defaults.
+public isolated function connectionPool() returns sql:ConnectionPool =>
+    {maxOpenConnections, minIdleConnections, maxConnectionLifeTime};
+
 public client class DatabaseConnectionManager {
     private final sql:Client dbClient;
     private final string dbType;
 
-    public function init(string dbType, string dbHost, int dbPort, string dbName, string dbUser, string dbPassword, boolean useTLS = false) returns error? {
+    public function init(string dbType, string dbHost, int dbPort, string dbName, string dbUser, string dbPassword,
+            sql:ConnectionPool pool, boolean useTLS = false) returns error? {
         self.dbType = dbType;
-        sql:ConnectionPool pool = {
-            maxOpenConnections: maxOpenConnections,
-            minIdleConnections: minIdleConnections,
-            maxConnectionLifeTime: maxConnectionLifeTime
-        };
 
         if dbType == MYSQL {
             log:printInfo("Initializing MySQL Database...");
