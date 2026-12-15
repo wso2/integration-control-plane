@@ -21,7 +21,7 @@ import { Brain, Database, Info, SquareCheck, UserCheck, Wrench } from '@wso2/oxy
 import { useMemo, type ComponentType, type ReactElement } from 'react';
 import type { ExecutionGraph, InstanceGraph, StepExecution } from '../../api/workflows';
 import { paletteColor, statusColorName } from './graphVisuals';
-import { MODEL_ACTIVITY_LABELS, modelStepId } from './helpers';
+import { dataEventName, MODEL_ACTIVITY_LABELS, modelStepId } from './helpers';
 
 // The agent's compact rail: human tasks, events, tools, activities and model calls, as a categorized list.
 
@@ -77,8 +77,8 @@ export default function AgentRail({
       if (kind === 'HUMAN_TASK') {
         tasks.push({ id: node.stepId, label: name, icon: UserCheck, exec: execOf(steps[node.stepId]) });
       } else if (kind === 'EVENT') {
-        // Events are signals, not activities: the server-side join misses them; state comes from SIGNALED events.
-        const count = events.filter((e) => (e['eventType'] ?? '') === 'WORKFLOW_EXECUTION_SIGNALED' && ((e['attributes'] as Record<string, unknown> | undefined)?.['signalName'] ?? '') === name).length;
+        // Events are not activities: the server-side join misses them; state comes from the history's data events.
+        const count = events.filter((e) => dataEventName(e) === name).length;
         eventRows.push({ id: node.stepId, label: name, icon: Database, exec: count > 0 ? { status: 'COMPLETED', count, failed: false, recovered: false } : undefined });
       } else if (kind === 'TOOL') {
         const row: Row = { id: node.stepId, label: name, icon: node.source === 'ACTIVITY' ? SquareCheck : Wrench, exec: execOf(steps[node.stepId]) };
