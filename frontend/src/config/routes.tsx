@@ -1,5 +1,5 @@
 import { type RouteProps, Navigate } from 'react-router';
-import { cookiePolicyUrl, loginUrl, notAuthorizedUrl, orgRoleDetailUrl, privacyPolicyUrl, projectRoleDetailUrl, componentRoleDetailUrl, projectGroupDetailUrl, componentGroupDetailUrl, loggersSegment } from '../paths';
+import { cookiePolicyUrl, loginUrl, notAuthorizedUrl, privacyPolicyUrl, loggersSegment } from '../paths';
 import CreateUser from '../pages/CreateUser';
 import EditUser from '../pages/EditUser';
 import CreateRole from '../pages/CreateRole';
@@ -100,11 +100,11 @@ const routes: AppRoute[] = [
               { path: 'organizations/:orgHandler/settings/access-control/roles/new', element: <CreateRole /> },
               { path: 'organizations/:orgHandler/settings/access-control/groups/new', element: <CreateGroup /> },
               { path: 'organizations/:orgHandler/settings/access-control/groups/:groupId/edit', element: <EditGroup /> },
-              { path: orgRoleDetailUrl(':orgHandler', ':roleId'), element: <RoleDetail /> },
-              { path: projectRoleDetailUrl(':orgHandler', ':projectHandler', ':roleId'), element: <ProjectRoleDetail /> },
-              { path: componentRoleDetailUrl(':orgHandler', ':projectHandler', ':componentHandler', ':roleId'), element: <ComponentRoleDetail /> },
-              { path: projectGroupDetailUrl(':orgHandler', ':projectHandler', ':groupId'), element: <ProjectGroupDetail /> },
-              { path: componentGroupDetailUrl(':orgHandler', ':projectHandler', ':componentHandler', ':groupId'), element: <ComponentGroupDetail /> },
+              { path: 'organizations/:orgHandler/settings/access-control/roles/:roleId/edit', element: <RoleDetail /> },
+              { path: 'organizations/:orgHandler/projects/:projectHandler/settings/access-control/roles/:roleId/edit', element: <ProjectRoleDetail /> },
+              { path: 'organizations/:orgHandler/projects/:projectHandler/components/:componentHandler/settings/access-control/roles/:roleId/edit', element: <ComponentRoleDetail /> },
+              { path: 'organizations/:orgHandler/projects/:projectHandler/settings/access-control/groups/:groupId/edit', element: <ProjectGroupDetail /> },
+              { path: 'organizations/:orgHandler/projects/:projectHandler/components/:componentHandler/settings/access-control/groups/:groupId/edit', element: <ComponentGroupDetail /> },
               { path: '/profile', element: <Profile /> },
             ],
           },
