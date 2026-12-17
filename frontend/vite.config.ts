@@ -16,7 +16,7 @@
  * under the License.
  */
 
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react-swc';
 import { visualizer } from 'rollup-plugin-visualizer';
 
@@ -36,4 +36,9 @@ export default defineConfig({
       brotliSize: true,
     }),
   ],
+  test: {
+    // paths.test.ts imports every page through the route table; these packages ship CSS and extensionless ESM imports that Node can't load
+    css: false,
+    server: { deps: { inline: [/@wso2\/oxygen-ui/, /@mui\/x-/] } },
+  },
 });

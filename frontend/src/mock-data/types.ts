@@ -140,17 +140,4 @@ export interface McpServer {
   status: 'connected' | 'disconnected';
 }
 
-export interface ExploreMoreItem {
-  id: string;
-  label: string;
-  href?: string;
-}
-
-export interface ExploreMoreSection {
-  id: string;
-  title: string;
-  icon: React.ElementType;
-  items: ExploreMoreItem[];
-}
-
 // Note: SIDEBAR_WIDTH and COLLAPSED_SIDEBAR_WIDTH have been moved to AppShellSidebar

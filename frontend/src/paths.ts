@@ -50,14 +50,6 @@ export function orgProjectsUrl(orgHandler: string): string {
   return orgUrl(orgHandler);
 }
 
-export function newOrgUrl(): string {
-  return '/organizations/new';
-}
-
-export function editOrgUrl(orgId: string): string {
-  return `/organizations/${orgId}/edit`;
-}
-
 export function projectUrl(orgHandler: string, projectHandler: string): string {
   return `/organizations/${encodeURIComponent(orgHandler)}/projects/${encodeURIComponent(projectHandler)}`;
 }
@@ -133,14 +125,6 @@ export function componentAccessControlUrl(orgHandler: string, projectHandler: st
 
 export function componentRoleDetailUrl(orgHandler: string, projectHandler: string, componentHandler: string, roleId: string): string {
   return `/organizations/${encodeURIComponent(orgHandler)}/projects/${encodeURIComponent(projectHandler)}/components/${encodeURIComponent(componentHandler)}/settings/access-control/roles/${roleId}/edit`;
-}
-
-export function orgAnalyticsUrl(orgHandler: string): string {
-  return `/organizations/${encodeURIComponent(orgHandler)}/analytics`;
-}
-
-export function orgAnalyticsLogsUrl(orgHandler: string): string {
-  return `/organizations/${encodeURIComponent(orgHandler)}/analytics/logs`;
 }
 
 // ---------------------------------------------------------------------------
